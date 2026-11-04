@@ -47,7 +47,10 @@ adb logcat | grep -Ei "filmcraft|rust|wgpu|vulkan|AndroidRuntime"
 
 - **文件选择/导入导出**：`rfd` 没有 Android 后端，Android 侧要写自己的 `HostHooks`（SAF：`ACTION_OPEN_DOCUMENT` / `ACTION_OPEN_DOCUMENT_TREE`），或先只支持应用私有目录。
 - **持续化与恢复**：已接 `AndroidApp::internal_data_path()`（自动保存、崩溃日志、偏好）。
-- **音频**：cpal 有 Android 后端（AAudio，minSdk ≥ 26），但还要处理 `RECORD_AUDIO` 权限与 `AudioManager` 路由。
+- **音频**：输出已接（预览/时间线播放出声）：桌面 `apps/filmcraft/src/audio.rs` 原样复制到
+  `src/audio.rs`，`app.audio = Some(Box::new(audio::CpalOut::new()))`。cpal 的 Android host 是
+  AAudio（API 26+），构建必须加 `--platform 31`；播放到扬声器不需要权限。录音（`audio_in.rs`，
+  画外音）仍未接：它需要 `RECORD_AUDIO`。
 - **硬解**：只有 macOS VideoToolbox；Android 需新写 MediaCodec 后端（上游 `crates/platform` 是唯一允许 `unsafe` 的 crate，按 AGENTS.md §0.3 要在那里加）。
 - **触屏 UI**：egui 版界面是按桌面设计的（1600×980、143 个快捷键、悬停菜单），手机上需要单独做触控布局。
 - **`unsafe_code` 政策**：本 crate 用 `deny` + 入口处 `#[allow(unsafe_code)]`（`#[unsafe(no_mangle)]` 需要），与 `crates/platform` 的既有先例一致；上游若合并，建议同步更新 ADR 0001。

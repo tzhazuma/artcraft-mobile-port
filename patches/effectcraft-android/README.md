@@ -25,7 +25,7 @@ rsync -a patches/effectcraft-android/ <effectcraft-clone>/apps/effectcraft-andro
 | `Hooks` 里的 rfd 对话框 | `src/saf.rs` + Java `SafBridge`：`ACTION_OPEN_DOCUMENT` 选择器 → 文件复制进 `<filesDir>/import/` → 后台线程经**应用自己的控制通道**投 `engine.execute{"command":"file.import","params":{"paths":[…]}}`（`file.open` 用 `{"path":…}`）——与桌面 File ▸ Import / Open Project 同一条命令 |
 | `pick_save` / `pick_save_file`（工程另存为、渲染帧另存） | 引擎按普通路径写文件，所以 hook 先返回 `<external>/…/exports/` 里的临时路径，后台线程弹 `ACTION_CREATE_DOCUMENT`，等文件写完（大小稳定 ≥1.5 s）后把成品拷到用户选的位置；用户取消则文件留在 exports 目录，不丢 |
 | `pick_folder`（设置路径、Collect Files、Watch Folder） | 固定返回应用的 exports 目录（SAF 目录树给的 `content://` 树引擎按路径写不了） |
-| cpal 音频输出（`audio_out.rs`） | **未接**（`audio_device: None`）：预览静音播放，不报错；接 AAudio 还需要权限与路由（PORTING.md §1） |
+| cpal 音频输出（`audio_out.rs`） | **已接**：桌面模块整份复制进本 crate（壳 crate 看不到 `apps/effectcraft`），`audio_device` / `audio_devices` 指向它，打开 cpal 的 AAudio host。播放到扬声器**不需要任何 Android 权限**（只有录音需要）；构建必须 `--platform 31`（AAudio 自 API 26 起） |
 | 1680×1020 窗口 / ≥960×600 布局 | `phone_layout()` 通过应用自己的 dock 模型装一个 **"Phone" 工作区**（Composition 在上、Timeline 在下，Project / Effect Controls 作为同一 dock 的标签页），并进 `saved_workspaces`，所以 Window ▸ Workspace 里能选、用户能换走；`TouchShell` 在第一帧（EffectCraft 主题装好）之后把命中目标调成 40 pt |
 | macOS `muda` 原生菜单栏 | 不安装；窗口内菜单 + 长按命令面板 |
 | `--demo` | 没有崩溃恢复可提供时，启动即 `file.openDemoProject`（Help ▸ Open Demo Project 是同一条命令），手机一开就有真实合成可看 |
@@ -159,8 +159,10 @@ compute 流水线时的路径）。不加这一步，模拟器上创建合成器
 
 ## 6. 已知缺口（首版必然缺的东西）
 
-- **音频**：`audio_device` / `audio_devices` 未接（预览静音）。接 cpal 的 AAudio 后端还需要
-  `RECORD_AUDIO` 之外的输出路由与权限处理。
+- **音频**：输出已接（预览播放 / 拖动时出声）。桌面 `apps/effectcraft/src/audio_out.rs` 原样复制到
+  `src/audio_out.rs`，`Hooks::audio_device` / `audio_devices` 指向它；Android 上 cpal 的默认 host 是
+  AAudio，播放不需要权限。构建必须带 `--platform 31`（cargo-ndk 默认 21，会报
+  `unable to find library -laaudio`）。录音/输入仍未接（需要 `RECORD_AUDIO`）。
 - **导出落点**：渲染队列导出的目标来自 `pick_folder`（固定 exports 目录）；工程/帧的「另存为」
   已经能经 `ACTION_CREATE_DOCUMENT` 发布到用户选的位置。下一步：接 `ACTION_OPEN_DOCUMENT_TREE`，
   让导出目录也能由用户挑。

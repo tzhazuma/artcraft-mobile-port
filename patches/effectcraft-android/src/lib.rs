@@ -10,7 +10,7 @@
 //! | `std::env::args()` (`--control`, `--demo`, project/media files) | [`winit::platform::android::activity::AndroidApp`]; the config dir, autosaves, plug-ins and the font folder come from `$HOME` = the app's private data dir |
 //! | rfd file dialogs in `Hooks` | the SAF pickers in [`saf`]; the result reaches the engine as the *same* `file.import` / `file.open` / `file.saveAs` the desktop menus run |
 //! | 1680×1020 desktop window (min 960×600) | [`phone_layout`] installs a "Phone" workspace through the app's own dock model; [`TouchShell`] enlarges touch targets after EffectCraft installs its theme |
-//! | cpal audio output (`audio_out.rs`) | not wired (no `audio_device` hook: previews play silently, see `Hooks::audio_device`) |
+//! | cpal audio output (`audio_out.rs`) | the desktop module is copied into this crate (the shell cannot see `apps/effectcraft`); its `audio_device` / `audio_devices` hooks open cpal's AAudio host |
 //! | macOS `muda` native menu bar | not installed; the in-window menus and the touch command palette are used |
 //!
 //! The engine, the UI and the theme are untouched — the menus, the import dialog, the Timeline and
@@ -27,6 +27,7 @@ use effectcraft_ui_egui::dock::{DockNode, PanelKind, SplitSize};
 use effectcraft_ui_egui::{ControlRequest, EffectcraftApp};
 use winit::platform::android::activity::AndroidApp;
 
+mod audio_out;
 mod saf;
 mod selftest;
 
@@ -341,8 +342,9 @@ fn phone_layout(app: &mut EffectcraftApp) {
 
 /// The host hooks EffectCraft asks for. Everything the desktop does with `rfd` goes through the SAF
 /// pickers in [`saf`]; the file kinds that have no Android equivalent (an external editor, the
-/// system clipboard for the native menu bar, audio devices) are left unset, which the UI reports
-/// instead of failing.
+/// system clipboard for the native menu bar) are left unset, which the UI reports instead of
+/// failing. Preview audio is the desktop's `audio_out.rs` (copied into this crate), which opens
+/// cpal's AAudio host.
 fn services(control: Sender<ControlRequest>, activity: usize, data_dir: PathBuf, exports: PathBuf) -> effectcraft_ui_egui::Hooks {
     // File ▸ Import ▸ File… / Import Multiple Files…: the picker opens asynchronously and the
     // picked paths arrive over the control channel as the desktop's own `file.import`.
@@ -389,10 +391,12 @@ fn services(control: Sender<ControlRequest>, activity: usize, data_dir: PathBuf,
         // Settings paths, Collect Files, Watch Folder: the app's own export directory (a
         // `content://` tree from SAF cannot be written to by path).
         pick_folder: Some(Box::new(pick_folder)),
-        // Preview playback plays silently: cpal's Android backend needs permissions and routing
-        // (see PORTING.md §1); `None` makes the audio path a no-op, never an error.
-        audio_device: None,
-        audio_devices: None,
+        // Preview audio: cpal's Android host is AAudio (API 26+), and playing to the speaker needs
+        // no Android permission — only recording does. The port carries its own copy of the
+        // desktop's `audio_out.rs` (the shell cannot see `apps/effectcraft`); `open` returns `None`
+        // when there is no device, which the UI reports instead of failing.
+        audio_device: Some(Box::new(audio_out::open)),
+        audio_devices: Some(Box::new(audio_out::devices)),
         // The native menu bar's Edit ▸ Paste and the macOS app actions: not on Android.
         clipboard_text: None,
         app_action: None,

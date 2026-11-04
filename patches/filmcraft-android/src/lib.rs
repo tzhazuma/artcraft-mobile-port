@@ -10,7 +10,7 @@
 //! | `std::env::args()` launch flags | [`winit::platform::android::activity::AndroidApp`] |
 //! | data dir from `default_data_dir()` | [`AndroidApp::internal_data_path`] |
 //! | rfd file dialogs | FilmCraft's own `HostHooks` (File ▸ Import / Open Project) start the SAF picker; the chosen files are copied into the app dir and handed to the engine over the control channel |
-//! | cpal audio output | not wired yet (cpal's Android backend exists; needs permissions) |
+//! | cpal audio output (`audio.rs`) | the desktop output module is copied into this crate (the shell cannot see `apps/filmcraft`); `app.audio` is a `CpalOut` on cpal's AAudio host |
 //! | VideoToolbox hardware decode | MediaCodec in `crates/platform` (see `patches/platform-mediacodec`) |
 //! | desktop-sized UI | [`TouchShell`] enlarges touch targets |
 //!
@@ -28,6 +28,7 @@ use filmcraft_ui_egui::dock::WorkspacePrefs;
 use filmcraft_ui_egui::{ControlRequest, FilmcraftApp};
 use winit::platform::android::activity::AndroidApp;
 
+mod audio;
 mod saf;
 mod selftest;
 
@@ -484,6 +485,11 @@ fn android_main(app: AndroidApp) {
             if let Some(rs) = cc.wgpu_render_state.clone() {
                 app.set_wgpu(rs);
             }
+            // Preview audio: the same desktop `audio.rs` (copied into this crate). cpal's Android
+            // host is AAudio, and playing to the speaker needs no Android permission — only
+            // recording does. `CpalOut::new` never fails: without a device, playback stays silent
+            // and the status bar says so.
+            app.audio = Some(Box::new(audio::CpalOut::new()));
             // A layout that fits a phone; the desktop presets do not (see `phone_workspace`).
             if let Err(e) = app.set_workspaces(phone_workspace()) {
                 log::warn!("filmcraft-android: could not install the phone workspace: {e}");

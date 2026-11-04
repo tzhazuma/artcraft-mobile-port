@@ -29,6 +29,8 @@ filmcraft-codecs = { workspace = true }
 filmcraft-frame = { workspace = true }
 filmcraft-isobmff = { workspace = true }
 filmcraft-platform = { workspace = true }
+# Preview audio (`src/audio.rs`): the desktop's module, opening cpal's Android AAudio host.
+cpal = "0.16"
 egui = { workspace = true }
 serde_json = { workspace = true }
 jni = "0.22"

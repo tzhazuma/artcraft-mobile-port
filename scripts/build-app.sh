@@ -66,7 +66,12 @@ echo "[inner] cc: $(command -v cc || echo NOT_FOUND)"
 # unexpanded bare `$CLONE` there aborts the build with "unbound variable".
 export RUSTFLAGS="--remap-path-prefix=$HOME=/build --remap-path-prefix=__CLONE__=/src"
 echo "[inner] RUSTFLAGS: $RUSTFLAGS"
-exec cargo +stable ndk -t arm64-v8a -o "apps/__PKG__/jniLibs" build __PROFILE__ -p __PKG__
+# `--platform 31`, not the default 21: cpal's Android host is AAudio, which only exists from API
+# 26, so a 21 link dies with `ld.lld: error: unable to find library -laaudio`. Every port here
+# declares minSdk 31, so the NDK platform must match. Spell it `--platform`: cargo-ndk's `-p` IS
+# its `--platform` flag, and `-p 31` beside the cargo `-p <crate>` makes cargo-ndk panic instead
+# of reporting a usage error.
+exec cargo +stable ndk -t arm64-v8a --platform 31 -o "apps/__PKG__/jniLibs" build __PROFILE__ -p __PKG__
 INNER_EOF
 sed -i '' \
   -e "s|__CLONE__|$CLONE|g" \

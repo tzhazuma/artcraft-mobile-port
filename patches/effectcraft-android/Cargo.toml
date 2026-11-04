@@ -28,6 +28,8 @@ effectcraft-engine = { workspace = true }
 effectcraft-host = { workspace = true }
 effectcraft-media = { workspace = true }
 effectcraft-ui-egui = { workspace = true }
+# Preview audio (`src/audio_out.rs`): the desktop's module, opening cpal's Android AAudio host.
+cpal = { workspace = true }
 egui = { workspace = true }
 serde_json = { workspace = true }
 jni = "0.22"
