@@ -1,28 +1,46 @@
 # ArtCraft Mobile Port
 
-把 [ArtCraft / Crafting Apps](https://github.com/storytold)（纯 Rust 重写的 Adobe 全家桶）带到移动端的移植笔记与实验代码：
+把 [ArtCraft / Crafting Apps](https://github.com/storytold)（纯 Rust 重写的 Adobe 全家桶）移植到移动端的**增量仓库**：包含 5 个 Android 入口 crate 补丁、MediaCodec 硬解后端、SAF 文件桥、构建脚本、移植方案与验证证据。
 
-- **macOS 安装**：LightCraft / PhotoCraft / FilmCraft / EffectCraft / PrintCraft 的安装步骤与校验方法
-- **移植方案**：[PORTING.md](PORTING.md) —— iOS / Android / 鸿蒙（移动端 + PC）的完整步骤、命令与风险
-- **实验记录**：[EXPERIMENT.md](EXPERIMENT.md) —— 把 FilmCraft 移植到 Android 的分阶段实验（wasm → 交叉编译 → 最小原生宿主 → 入口 crate 集成）
+- **FilmCraft**（对标 Premiere）、**LightCraft**（Lightroom）、**PhotoCraft**（Photoshop）、**EffectCraft**（After Effects）、**PrintCraft**（Acrobat）**五个均已移植到 Android**（GameActivity + eframe/wgpu，复用桌面 engine 与 egui UI）。
+- 所有 APK：**arm64-v8a、minSdk 31（Android 12+）、16 KB 页对齐、debug 签名**。现成安装包请到 GitHub **Releases → `android-v2`** 下载（源码仓库内不追踪 APK 二进制）。
+- **换电脑接手 / 构建 / 使用 / 改进路线**：先读 **[NEXT-COMPUTER.md](NEXT-COMPUTER.md)**（当前最权威入口）。
 
-## 目录
+## 快速上手（新机器三条命令）
 
-| 路径 | 内容 |
-|---|---|
-| `PORTING.md` | 移植总方案（三条路线 × 四类目标平台） |
-| `EXPERIMENT.md` | Android 实验逐阶段结果与日志 |
-| `scripts/download-dmgs.sh` | 下载 5 个 macOS DMG + SHA256SUMS |
-| `scripts/install-macos-apps.sh` | 校验 → 挂载 → 安装到 /Applications → 签名/公证校验 |
-| `probe/egui-android-probe/` | 最小 eframe+wgpu Android 宿主（验证 FilmCraft 同款技术链路） |
-| `patches/filmcraft-android/` | FilmCraft 的 Android 入口 crate（拉伸目标） |
+```bash
+./scripts/prepare-upstream.sh   # 克隆 5 个上游仓库的固定 commit、打补丁、镜像入口 crate 与 Java 桥
+./scripts/build-app.sh filmcraft
+./scripts/package-apk.sh filmcraft   # 输出 dist/FilmCraft-<版本>-android-arm64.apk
+# 全部串行构建并按需清理：./scripts/rebuild-all.sh --clean
+```
+
+## 目录说明
+
+| 路径 | 内容 | 入库？ |
+|---|---|---|
+| `NEXT-COMPUTER.md` | **最新交接指南**：环境搭建、构建、无线 ADB、各 App 使用说明、P0–P2 改进路线 | 是 |
+| `PORTING.md` | 移植总方案：iOS / Android / 鸿蒙（手机 + PC）的路线、缝点表与风险 | 是 |
+| `HANDOFF.md` | 早期 FilmCraft 试点交接（2026-10-08 快照，踩坑清单仍有价值；版本固定值以 `prepare-upstream.sh` 为准） | 是 |
+| `EXPERIMENT.md` | FilmCraft → Android 逐阶段实验记录、logcat 证据（§5.10 = 10-bit 硬解与导出验证） | 是 |
+| `STATUS-2026-10-08.md` | 10 月 8 日各应用首次移植过程记录（历史快照） | 是 |
+| `BUILD-SERIALIZATION.md` | 多 agent 并行开发时的构建串行锁说明 | 是 |
+| `STORAGE.md` | 磁盘清理与构建目录预算 | 是 |
+| `patches/<app>-android/` | 5 个 Android 入口 crate（Rust `src/`、`Cargo.toml`、完整 Gradle 工程、Java `MainActivity`/`SafBridge`） | 是 |
+| `patches/platform-mediacodec/` | FilmCraft `crates/platform` 的 MediaCodec 硬解后端（H.264/HEVC、8/10-bit P010、HybridDecoder 回退） | 是 |
+| `patches/printcraft-android/upstream/` | PrintCraft 专用上游补丁（`ui-egui` 的 `rfd`/`arboard` 改道 SAF 的 `fd.rs`、OCR 门控） | 是 |
+| `scripts/` | `prepare-upstream.sh`、`build-app.sh`、`package-apk.sh`、`rebuild-all.sh`、`build-lock.sh`、`device-smoke.sh` 等 | 是 |
+| `shots/` | 真机与模拟器验证截图 | 是 |
+| `dist/` | 本地新构建 APK 的落地目录（APK 本身 gitignore，通过 Releases 分发） | 仅 README |
+| `<app>/`（如 `filmcraft/`） | `gitignore` 的上游克隆工作目录，由 `prepare-upstream.sh` 生成，可随时重建 | 否 |
+
+**修改纪律**：改代码改 `patches/` 下的文件，不要直接改上游克隆 `apps/<app>-android/`——构建脚本每次都会用 `patches/` 覆盖克隆目录。
 
 ## 上游与许可
 
-上游仓库（`storytold/*`）为 `MIT OR Apache-2.0` 双许可（GitHub 页面显示 Apache-2.0）。本仓库中的移植代码为独立编写，遵循同样的宽松许可精神；引用上游代码/文档时请保留其署名（见各上游仓库 `NOTICE` / `ATTRIBUTION.md`）。
+上游仓库（`storytold/*`）为 `MIT OR Apache-2.0` 双许可。本仓库移植代码遵循同样的宽松许可；引用上游代码/文档时请保留署名（见各上游仓库 `NOTICE` / `ATTRIBUTION.md`）。FFmpeg/ffprobe 只在上游测试中作对照 oracle，不被链接或打进 APK。
 
-## 环境快照（本实验机器）
+## 历史环境参考（原构建机）
 
-- macOS 27.2 / arm64，Xcode 27.0 + CLT 26.3
-- Rust stable 1.99.0（rustup）+ Android NDK r28.2.13676358 + cargo-ndk
-- 网络：`github.com` 直连不稳定，`raw.githubusercontent.com` 被重置；下载走 `gh-proxy.com` / `ghproxy.net` 镜像，git 走 HTTPS/SSH-443
+- macOS / Apple Silicon；Rustup stable（1.99.0）+ cargo-ndk + NDK `28.2.13676358` + JDK 21 + Gradle 9.3.1 / AGP 9.1.0。
+- 网络受限时脚本支持代理环境变量，`package-apk.sh` 默认给 Gradle 加 `nonProxyHosts` 防止本地未开代理时构建卡死。

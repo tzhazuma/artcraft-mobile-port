@@ -1,17 +1,18 @@
 # crates/platform 的 MediaCodec 硬解后端（Android）
 
-把这件事补齐：上游 `crates/platform` 只有 macOS 的 VideoToolbox，Android 上 `register()`
-一直返回 `Unavailable`、只能软解。这个补丁给 Android 接了 **MediaCodec（AMediaCodec）** 后端。
+给 FilmCraft 的 `crates/platform` 补上 Android 的 **MediaCodec（AMediaCodec）** 硬解后端：Android 上 `register()`
+原本返回 `Unavailable`、只能软解。下面的 `src/lib.rs` 与 `Cargo.toml` 已与上游 commit
+`da691ce7`（含上游 Windows Media Foundation、Linux VA-API/NVDEC 支持）合并对齐，并通过真机构建验证。
 
 ## 文件
 
 | 文件 | 作用 |
 |---|---|
 | `src/mediacodec.rs` | `MediaCodecDecoder`：创建/配置 AVC/HEVC 解码器、avcC/hvcC→Annex-B 转换、输出缓冲→`VideoFrame`（8-bit NV12/I420 与 10-bit P010 的去交织、裁剪、16-bit 采样换算） |
-| `src/lib.rs` | `register()` / `registered()` / `hardware_decoder_for()` 加 Android 分支；新增 `mediacodec_factory`（与 `videotoolbox_factory` 同形，外面套 `HybridDecoder` 提供中途回退） |
-| `Cargo.toml` | 新增 `[target.'cfg(target_os = "android")'.dependencies]`（`ndk` 的 `media` + `api-level-31`） |
+| `src/lib.rs` | 上游 `da691ce7` 完整 `lib.rs` + `register()` / `registered()` / `hardware_decoder_for()` 的 Android 分支与 `mediacodec_factory`（外面套 `HybridDecoder` 提供中途回退） |
+| `Cargo.toml` | 上游 `da691ce7` 完整 `Cargo.toml` + `[target.'cfg(target_os = "android")'.dependencies]`（`filmcraft-color`/`frame`/`time`、`ndk` 的 `media` + `api-level-31`） |
 
-接入方式：把三个文件覆盖到 filmcraft 仓库的 `crates/platform/` 对应路径即可。
+接入方式：运行仓库根目录的 `./scripts/prepare-upstream.sh filmcraft` 即可自动拉取固定 commit 并覆盖这三个文件（无需手工复制）。这三个文件绑定固定上游 commit；升级上游 commit 时需重新三方合并 `lib.rs`/`Cargo.toml` 后再构建验证。
 
 ## 设计要点
 

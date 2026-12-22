@@ -1,7 +1,7 @@
 #!/bin/bash
 # 下载 5 个 ArtCraft 应用的 macOS universal DMG 与校验和文件
 set -uo pipefail
-DIR="$HOME/artcraft-mobile/dmg"
+DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/dmg"
 mkdir -p "$DIR"; cd "$DIR" || exit 1
 
 apps=(

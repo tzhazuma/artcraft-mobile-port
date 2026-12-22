@@ -3,7 +3,7 @@
 # 用法: ./install-macos-apps.sh [repo ...]   (默认全部)
 # 注意: macOS 自带 bash 3.2，不能用关联数组(declare -A)
 set -uo pipefail
-DIR="$HOME/artcraft-mobile/dmg"
+DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/dmg"
 APPS_DIR="/Applications"
 
 if [ "$#" -eq 0 ]; then

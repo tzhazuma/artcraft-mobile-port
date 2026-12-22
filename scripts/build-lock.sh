@@ -15,7 +15,9 @@ WAIT="${ARTCRAFT_BUILD_LOCK_WAIT:-5400}"   # seconds to wait for the lock before
 
 [ "$#" -ge 1 ] || { echo "usage: build-lock.sh <command> [args...]" >&2; exit 2; }
 
-exec /usr/bin/python3 - "$LOCKFILE" "$WAIT" "$@" <<'PY'
+PY_BIN=/usr/bin/python3
+[ -x "$PY_BIN" ] || PY_BIN=python3
+exec "$PY_BIN" - "$LOCKFILE" "$WAIT" "$@" <<'PY'
 import fcntl, os, subprocess, sys, time
 
 lockfile, wait, argv = sys.argv[1], float(sys.argv[2]), sys.argv[3:]

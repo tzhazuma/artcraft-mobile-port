@@ -1,9 +1,9 @@
 # Cloned upstream sources (each is reproducible from github.com/storytold/<repo>);
 # the Android work lives in patches/ and scripts/.
-filmcraft/
-lightcraft/
-photocraft/
-effectcraft/
+/filmcraft/
+/lightcraft/
+/photocraft/
+/effectcraft/
 /printcraft/
 filmcraft-web/
 
@@ -29,3 +29,6 @@ emulator.log
 
 # dmg/ and dist/ hold release APKs -- keep dist/ (small, useful) but not dmg/
 dmg/
+
+# macOS metadata
+.DS_Store

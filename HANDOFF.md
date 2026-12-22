@@ -1,3 +1,6 @@
+> **【重要：本文是 2026-10-08～10-12 的历史快照】**
+> 最新交接入口是 **[NEXT-COMPUTER.md](NEXT-COMPUTER.md)**。截至 `android-v2` 发布，**5 个应用都已移植到 Android**，上游固定 commit 也已整体推进到 10 月 24 日的版本（FilmCraft `da691ce7`、LightCraft `23f54803`、PhotoCraft `1c3db2e5`、EffectCraft `eb510878`、PrintCraft `c894928e`）。下文里的「只有 FilmCraft 移植了」「上游固定 `8fcad73` 等 0.2.x commit」「音频未接」「手动 `rsync` 镜像 + `~/artcraft-mobile/tools/gradle-9.3.1` 命令」均已被取代：**拉上游/打补丁用 `./scripts/prepare-upstream.sh`，构建用 `./scripts/build-app.sh`，打包用 `./scripts/package-apk.sh`**。下文的踩坑清单（§5 的代理、JNI、CJK 字体、恢复弹窗、goldfish P010 等）仍然有效，可作为排错参考。
+
 # HANDOFF — ArtCraft 移动端移植（FilmCraft → Android 试点）
 
 本文档让一个**对本会话毫无记忆**的 agent 接手本仓库：现有什么、什么已验证、如何构建/安装、坏在哪、以及如何把同样的方法用到其他 ArtCraft 应用与平台。先通读一遍，再按 §8 的索引深入。

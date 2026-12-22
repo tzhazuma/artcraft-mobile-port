@@ -12,9 +12,9 @@ SERIAL="${4:-auto}"; SHOT="${5:-${TAG}-real}"
 # Optional 6th arg: exact APK path (bypasses tag matching — preferred right after a build).
 APK_ARG="${6:-}"
 
-export PATH="$HOME/Library/Android/sdk/platform-tools:$PATH"
-ADB="${ANDROID_HOME:-$HOME/Library/Android/sdk}/platform-tools/adb"
-REPO="$HOME/artcraft-mobile"
+source "$(dirname "${BASH_SOURCE[0]}")/android-env.sh"
+ADB="$ANDROID_HOME/platform-tools/adb"
+REPO="$ARTCRAFT_REPO"
 
 if [ "$SERIAL" = "auto" ]; then
   SERIAL="$("$ADB" devices | awk '/\tdevice$/{print $1}' | grep -v '^emulator-' | head -1)"
