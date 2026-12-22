@@ -44,3 +44,23 @@
 
 - macOS / Apple Silicon；Rustup stable（1.99.0）+ cargo-ndk + NDK `28.2.13676358` + JDK 21 + Gradle 9.3.1 / AGP 9.1.0。
 - 网络受限时脚本支持代理环境变量，`package-apk.sh` 默认给 Gradle 加 `nonProxyHosts` 防止本地未开代理时构建卡死。
+
+## 2026-12-22 上游版本快照与仓库分工更新
+
+截至 2026-12-22，`storytold` 上游最新 release 与本仓库早期移植基线相比已大幅前进：
+
+| 应用 | 上游仓库 | 当前最新 release | 本仓库早期实验基线（约） |
+|---|---|---|---|
+| PhotoCraft | `storytold/photocraft` | `v0.24.6` | 早期 0.3.x/0.15.x 系列实验基线 |
+| FilmCraft | `storytold/filmcraft` | `v0.21.1` | 早期 0.2.x 实验基线 |
+| LightCraft | `storytold/lightcraft` | `v0.23.0` | 早期 0.2.x/0.13.x 实验基线 |
+| EffectCraft | `storytold/effectcraft` | `v0.27.0` | 早期 0.4.x 实验基线 |
+| PrintCraft（上游仓库名 `pdfcraft`） | `storytold/pdfcraft` | `v0.23.2` | 早期 `pdfcraft` 实验基线 |
+| ArtCraft Launcher | `storytold/craft-launcher` | `v0.21.0`（main Cargo workspace `0.21.1`） | 0.4.1 实验基线 |
+
+说明与分工：
+
+- 本仓库保留移植路线文档、macOS 安装脚本与早期 5 个媒体应用的实验 crate / 补丁；`ports/` 的批量 16 应用移植产物主要在 `tzhazuma/artcraft-android` 维护与发布。
+- 官方在线目录 `https://getartcraft.com/launcher-catalog.toml` 现已收录 **22 个**应用（含新增官方应用 `anicraft`、`texturecraft`、`materialcraft`、`craft-anything`、`stencilcraft`、`loopcraft`，社区应用新增 `notecraft`（`AlienTechSoftware/notecraft`），且社区 `mailcraft` 上游仓库已迁至 `UCSLabs/mailcraft`）。完整动态清单与每日增量核对见 `tzhazuma/android-ports` 的 `upstream-report.md` 和 Issue `upstream-tracking`。
+- 上述所有上游均已纳入 `tzhazuma/android-ports` 的每日 GitHub Actions 上游跟踪（`.github/workflows/upstream-track.yml`）。
+- 本轮未声称重新交叉编译上述 5 个媒体应用的新版 APK；`patches/` 下的实验 crate 需按目标版本重新适配 API 后再构建。
